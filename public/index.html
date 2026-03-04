@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Win-Win Space | Professional Profile</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { 
+            --bg: #1a1a1a; --card: #2d2d2d; --text: #ffffff; --primary: #27ae60; 
+            --menu-bg: #242526; --border: #444; --input-bg: #383838; --danger: #e74c3c;
+            --gray-btn: #8e8e8e; --warning: #f39c12; --success: #2ecc71;
+        }
+        [data-theme="light"] { 
+            --bg: #f0f2f5; --card: #ffffff; --text: #1c1e21; 
+            --menu-bg: #f8f9fa; --border: #ddd; --input-bg: #f5f5f5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+            transition: 0.3s; 
+            overflow-x: hidden; 
+        }
+
+        #app { display: block; }
+        .page-section { display: none; padding: 15px 0 80px; }
+        .page-section.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 0 0 15px 15px; }
+        .nav-avatar { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--primary); object-fit: cover; cursor: pointer; transition: 0.3s; }
+        .nav-avatar:hover { transform: scale(1.1); }
+        #mainTitle { font-size: 1.1rem; font-weight: bold; color: var(--text); }
+
+        #homeP { background: linear-gradient(135deg, var(--bg) 0%, var(--bg) 85%, rgba(39, 174, 96, 0.02) 100%); position: relative; min-height: 100vh; }
+        #homeP::before { content: ''; position: fixed; bottom: 150px; right: 50%; transform: translateX(50%); width: 200px; height: 200px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10 Q45 30 40 50 Q35 70 45 90 M50 10 Q55 30 60 50 Q65 70 55 90 M50 10 L50 95' stroke='%23555' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; background-size: contain; opacity: 0.15; pointer-events: none; z-index: 0; }
+
+        .post-card, .profile-card { background: var(--card); border-radius: 15px; margin: 12px auto; padding: 20px; width: 92%; max-width: 500px; border: 1px solid var(--border); box-sizing: border-box; position: relative; z-index: 1; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+
+        .auth-input { width: 100%; padding: 14px; margin: 10px 0; border: 2px solid var(--border); border-radius: 12px; background: var(--input-bg); color: var(--text); box-sizing: border-box; outline: none; font-family: inherit; transition: 0.2s; font-size: 0.95rem; }
+        .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(39, 174, 96, 0.3); }
+
+        .auth-btn { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem; margin-top: 8px; }
+        .auth-btn:hover { background: #219150; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4); }
+        .auth-btn:disabled { background: #888; cursor: not-allowed; opacity: 0.6; }
+
+        .article-card { background: var(--card); border-radius: 15px; margin: 15px auto; padding: 20px; width: 92%; max-width: 500px; border: 1px solid var(--border); box-sizing: border-box; position: relative; z-index: 2; box-shadow: 0 4px 15px rgba(0,0,0,0.2); animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .article-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 15px; }
+        .article-title { font-size: 1.2rem; font-weight: bold; color: var(--primary); margin: 0; flex: 1; word-break: break-word; }
+
+        .article-buttons { display: flex; gap: 8px; flex-shrink: 0; }
+        .delete-article-btn, .share-article-btn { background: var(--danger); color: white; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.3s; font-size: 0.9rem; }
+        .share-article-btn { background: #3b82f6; }
+        .delete-article-btn:hover { background: #c0392b; transform: scale(1.1); }
+        .share-article-btn:hover { background: #2563eb; transform: scale(1.1); }
+
+        .article-divider { height: 2px; background: linear-gradient(90deg, transparent, var(--primary), transparent); margin: 15px 0; }
+        .article-body { color: var(--text); line-height: 1.8; word-break: break-word; margin-bottom: 15px; opacity: 0.9; }
+        .article-footer { font-size: 0.8rem; color: var(--text); opacity: 0.6; text-align: right; margin-bottom: 15px; border-top: 1px solid var(--border); padding-top: 10px; }
+
+        .comments-section { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px; }
+        .comments-header { font-size: 0.9rem; font-weight: bold; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .comment-input-group { display: flex; gap: 8px; margin-bottom: 12px; }
+        .comment-input { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--input-bg); color: var(--text); font-family: inherit; font-size: 0.9rem; outline: none; }
+        .comment-input:focus { border-color: var(--primary); box-shadow: 0 0 8px rgba(39, 174, 96, 0.2); }
+        .comment-submit-btn { background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; font-weight: bold; transition: 0.3s; }
+        .comment-submit-btn:hover { background: #219150; }
+
+        .comments-list { display: flex; flex-direction: column; gap: 10px; }
+        .comment-item { background: rgba(39, 174, 96, 0.05); padding: 12px; border-radius: 10px; border-right: 3px solid var(--primary); }
+        .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .comment-author { font-weight: bold; color: var(--primary); font-size: 0.9rem; }
+        .comment-time { font-size: 0.75rem; color: var(--text); opacity: 0.6; }
+        .comment-text { color: var(--text); font-size: 0.9rem; line-height: 1.5; word-break: break-word; margin-bottom: 8px; }
+        .delete-comment-btn { background: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; transition: 0.3s; }
+        .delete-comment-btn:hover { background: #c0392b; }
+        .no-comments { text-align: center; color: var(--text); opacity: 0.5; font-size: 0.9rem; padding: 10px 0; }
+
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; text-align: center; position: relative; z-index: 1; min-height: 400px; }
+        .empty-state-icon { font-size: 80px; color: rgba(127, 127, 127, 0.3); margin-bottom: 20px; opacity: 0.5; }
+        .empty-state-text { font-size: 1.1rem; color: rgba(255, 255, 255, 0.5); margin: 0; }
+        [data-theme="light"] .empty-state-text { color: rgba(0, 0, 0, 0.4); }
+
+        .auth-message { padding: 12px; border-radius: 10px; margin: 15px 0; display: none; animation: slideDown 0.3s ease; font-size: 0.9rem; font-weight: 500; }
+        .auth-message.show { display: block; }
+        .auth-message.success { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+        .auth-message.error { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+        .auth-message.warning { background: #fff3cd; color: #856404; border: 2px solid #ffeeba; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .avatar-wrapper { position: relative; width: 120px; height: 120px; margin: 0 auto 15px; cursor: pointer; }
+        .avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 4px solid var(--primary); }
+        .avatar-wrapper:hover .avatar-img { filter: brightness(0.8); }
+        .edit-pic { position: absolute; bottom: 5px; right: 5px; background: var(--primary); color: white; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--card); font-size: 1rem; cursor: pointer; }
+        .edit-pic:hover { background: #219150; transform: scale(1.1); }
+
+        .name-container { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 5px; }
+        #userNameDisplay { font-size: 1.5rem; font-weight: bold; margin: 0; word-break: break-word; }
+        #userNameInput { display: none; padding: 8px 12px; border: 2px solid var(--primary); border-radius: 8px; font-size: 1.2rem; text-align: center; font-family: inherit; width: 200px; outline: none; }
+        .edit-name-btn { color: var(--primary); cursor: pointer; font-size: 1.1rem; }
+        .edit-name-btn:hover { transform: scale(1.2); }
+
+        .stats-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+        .stat-card { background: rgba(39, 174, 96, 0.1); padding: 12px; border-radius: 12px; text-align: center; border: 1px solid var(--border); }
+        .stat-num { font-size: 1.2rem; font-weight: bold; color: var(--primary); display: block; }
+        .stat-label { font-size: 0.75rem; opacity: 0.7; }
+
+        /* ==== تحسينات نظام الهدف الأسبوعي ==== */
+        .goal-section { 
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.15) 0%, rgba(46, 204, 113, 0.1) 100%); 
+            padding: 20px; 
+            border-radius: 15px; 
+            margin-top: 20px; 
+            border: 2px solid var(--primary);
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.2);
+            animation: goalPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes goalPulse {
+            0%, 100% { box-shadow: 0 4px 15px rgba(39, 174, 96, 0.2); }
+            50% { box-shadow: 0 4px 25px rgba(39, 174, 96, 0.4); }
+        }
+
+        .goal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+        .goal-icon { font-size: 2rem; }
+        .goal-title { flex: 1; }
+        .goal-title h3 { margin: 0; font-size: 1.1rem; color: var(--primary); }
+        .goal-subtitle { font-size: 0.85rem; opacity: 0.7; margin-top: 4px; }
+
+        .goal-counter { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin: 15px 0;
+            background: var(--input-bg);
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .counter-display { display: flex; align-items: center; gap: 10px; }
+        .counter-numbers { font-size: 1.3rem; font-weight: bold; color: var(--primary); }
+        .counter-icon { font-size: 1.5rem; animation: counterFloat 2s ease-in-out infinite; }
+        @keyframes counterFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        .goal-percentage { display: flex; align-items: center; gap: 8px; }
+        .percentage-value { font-size: 1.2rem; font-weight: bold; color: var(--success); }
+        .percentage-icon { font-size: 1rem; }
+
+        .progress-bar-container { margin: 15px 0; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px; }
+        .progress-label-left { color: var(--text); opacity: 0.7; }
+        .progress-label-right { color: var(--primary); font-weight: bold; }
+
+        .progress-bar-bg { 
+            background: rgba(0, 0, 0, 0.2); 
+            height: 12px; 
+            border-radius: 10px; 
+            overflow: hidden; 
+            border: 1px solid var(--border);
+        }
+
+        .progress-fill { 
+            background: linear-gradient(90deg, var(--primary) 0%, #2ecc71 100%);
+            height: 100%; 
+            width: 0%; 
+            transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(39, 174, 96, 0.5);
+        }
+
+        .motivational-message { 
+            margin-top: 15px;
+            padding: 12px 15px;
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.2) 0%, rgba(46, 204, 113, 0.15) 100%);
+            border-right: 4px solid var(--primary);
+            border-radius: 8px;
+            animation: messageSlideIn 0.5s ease;
+        }
+
+        @keyframes messageSlideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .motivational-text { 
+            font-size: 0.95rem;
+            color: var(--text);
+            font-weight: 500;
+            text-align: right;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .motivational-emoji { font-size: 1.2rem; margin-right: 8px; }
+
+        .achievement-badges { 
+            display: flex; 
+            gap: 8px; 
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .badge {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            border: 2px solid var(--border);
+            transition: all 0.3s;
+            cursor: pointer;
+            background: var(--input-bg);
+        }
+
+        .badge.unlocked {
+            background: linear-gradient(135deg, var(--primary) 0%, #2ecc71 100%);
+            border-color: var(--primary);
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.5);
+            transform: scale(1);
+            animation: badgeUnlock 0.5s ease;
+        }
+
+        .badge.locked {
+            opacity: 0.4;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        @keyframes badgeUnlock {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .badge:hover:not(.locked) { transform: scale(1.15); }
+
+        .goal-info-text { 
+            font-size: 0.8rem;
+            opacity: 0.6;
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .search-result-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--bg); border-radius: 12px; margin-top: 15px; border: 1px solid var(--border); }
+        .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; transition: 0.3s; }
+        .btn-green { background: var(--primary); }
+        .btn-green:hover { background: #219150; }
+
+        .side-menu { position: fixed; top: 0; right: -300px; width: 280px; height: 100%; background: var(--menu-bg); transition: 0.4s; z-index: 5001; color: white; overflow-y: auto; }
+        .side-menu.active { right: 0; }
+        .menu-item { padding: 16px 25px; cursor: pointer; display: flex; align-items: center; gap: 15px; color: #b0b3b8; border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.2s; }
+        .menu-item:hover { background: rgba(255,255,255,0.05); color: white; }
+        .overlay-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; z-index: 5000; }
+
+        .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid #f3f3f3; border-top: 2px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .bio-area { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-family: inherit; margin: 15px 0; resize: vertical; text-align: right; box-sizing: border-box; min-height: 80px; background: var(--input-bg); color: var(--text); }
+        .bio-area:focus { border-color: var(--primary); box-shadow: 0 0 5px rgba(39, 174, 96, 0.2); }
+
+        .password-section { text-align: right; margin-top: 20px; padding: 15px; background: var(--card); border: 1px solid var(--border); border-radius: 15px; }
+        .password-section label { display: block; font-size: 0.85rem; margin-bottom: 5px; margin-top: 10px; color: var(--text); font-weight: 500; opacity: 0.8; }
+        .pass-input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; box-sizing: border-box; font-family: inherit; background: var(--input-bg); color: var(--text); }
+        .pass-input:focus { border-color: var(--primary); box-shadow: 0 0 5px rgba(39, 174, 96, 0.2); }
+
+        .categories-container { background: var(--card); border-radius: 15px; margin: 12px auto; padding: 20px; width: 92%; max-width: 500px; border: 1px solid var(--border); z-index: 1; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .categories-title { text-align: right; font-size: 1.3rem; font-weight: bold; color: var(--text); margin-bottom: 15px; }
+        .categories-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .category-btn { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border: none; padding: 16px 12px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: 0.3s; text-align: center; font-family: inherit; }
+        .category-btn:hover { background: linear-gradient(135deg, #5558c8 0%, #7c3aed 100%); transform: translateY(-3px); }
+
+        .share-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 6000; align-items: center; justify-content: center; }
+        .share-modal.active { display: flex; }
+        .share-modal-content { background: var(--card); border-radius: 15px; padding: 20px; width: 90%; max-width: 450px; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+        .share-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+        .share-modal-title { font-size: 1.2rem; font-weight: bold; color: var(--text); margin: 0; }
+        .share-modal-close { background: none; border: none; color: var(--text); font-size: 1.5rem; cursor: pointer; }
+        .share-modal-close:hover { color: var(--danger); }
+        .share-categories-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .share-category-btn { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border: none; padding: 14px 10px; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 0.9rem; transition: 0.3s; font-family: inherit; }
+        .share-category-btn:hover { background: linear-gradient(135deg, #5558c8 0%, #7c3aed 100%); transform: translateY(-2px); }
+
+        #fileInput { display: none; }
+        #homeP, #profileP, #friendsP, #requestsP, #categoriesP { padding: 15px 0 80px; }
+
+        .profile-sections { display: flex; flex-direction: column; gap: 0; }
+        .profile-section-header { padding: 15px 20px; background: rgba(39, 174, 96, 0.1); border-top: 1px solid var(--border); font-weight: bold; color: var(--primary); font-size: 0.95rem; display: flex; align-items: center; gap: 8px; margin-top: 10px; border-radius: 10px 10px 0 0; }
+        .profile-section-header:first-child { margin-top: 0; }
+        .profile-section-content { padding: 15px 0; }
+    </style>
+</head>
+<body>
+
+    <!-- === قائمة المشاركة === -->
+    <div id="shareModal" class="share-modal">
+        <div class="share-modal-content">
+            <div class="share-modal-header">
+                <h3 class="share-modal-title">اختر قسماً للنشر</h3>
+                <button class="share-modal-close" onclick="closeShareModal()">✕</button>
+            </div>
+            <div class="share-categories-grid" id="shareCategoriesGrid"></div>
+        </div>
+    </div>
+
+    <!-- === التطبيق الرئيسي === -->
+    <div id="app">
+        <div class="navbar">
+            <div onclick="toggleMenu()" style="cursor:pointer;"><i class="fas fa-bars fa-lg"></i></div>
+            <b id="mainTitle">الرئيسية</b>
+            <img id="navAvatar" src="" class="nav-avatar" onclick="nav('profile')">
+        </div>
+
+        <div id="homeP" class="page-section active">
+            <div class="post-card">
+                <input type="text" id="postTitle" class="auth-input" placeholder="عنوان المقال...">
+                <textarea id="postB" class="auth-input" rows="4" placeholder="بماذا تفكر؟" style="resize:none;"></textarea>
+                <button onclick="publish()" class="auth-btn">نشر</button>
+            </div>
+            <div id="feed"></div>
+        </div>
+
+        <div id="profileP" class="page-section">
+            <div class="profile-card">
+                <div id="profileMessage" class="auth-message"></div>
+
+                <!-- === قسم الصورة والاسم === -->
+                <div class="profile-section-content">
+                    <div class="avatar-wrapper" onclick="document.getElementById('fileInput').click()">
+                        <img id="pAvatar" src="" class="avatar-img">
+                        <div class="edit-pic"><i class="fas fa-camera"></i></div>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" onchange="previewFile()">
+                    <div class="name-container">
+                        <h2 id="userNameDisplay" style="margin:0">...</h2>
+                        <input type="text" id="userNameInput" class="auth-input">
+                        <i class="fas fa-pen edit-name-btn" onclick="toggleNameField()"></i>
+                    </div>
+                </div>
+
+                <!-- === السيرة الذاتية === -->
+                <div class="profile-section-header"><i class="fas fa-align-left"></i> السيرة الذاتية</div>
+                <div class="profile-section-content">
+                    <textarea id="pBio" class="bio-area" placeholder="السيرة الذاتية..."></textarea>
+                </div>
+
+                <!-- === الإحصائيات === -->
+                <div class="profile-section-header"><i class="fas fa-chart-bar"></i> الإحصائيات</div>
+                <div class="profile-section-content">
+                    <div class="stats-container">
+                        <div class="stat-card"><span id="postCount" class="stat-num">0</span><span class="stat-label">المقالات</span></div>
+                        <div class="stat-card"><span class="stat-num">عام</span><span class="stat-label">التصنيف</span></div>
+                    </div>
+                </div>
+
+                <!-- === نظام الهدف الأسبوعي المحسّن === -->
+                <div class="profile-section-header"><i class="fas fa-trophy"></i> هدفك الأسبوعي</div>
+                <div class="goal-section">
+                    <div class="goal-header">
+                        <div class="goal-icon" id="goalEmoji">🚀</div>
+                        <div class="goal-title">
+                            <h3>هدف الأسبوع</h3>
+                            <div class="goal-subtitle">نشر 5 مقالات لتحقيق الهدف</div>
+                        </div>
+                    </div>
+
+                    <div class="goal-counter">
+                        <div class="counter-display">
+                            <span class="counter-icon" id="goalCounterIcon">📝</span>
+                            <span class="counter-numbers"><span id="currentGoal">0</span>/<span id="maxGoal">5</span></span>
+                        </div>
+                        <div class="goal-percentage">
+                            <span class="percentage-icon">✨</span>
+                            <span class="percentage-value"><span id="goalPercent">0</span>%</span>
+                        </div>
+                    </div>
+
+                    <div class="progress-bar-container">
+                        <div class="progress-label">
+                            <span class="progress-label-left">التقدم</span>
+                            <span class="progress-label-right" id="progressStatus">بدء قوي</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div id="goalBar" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="motivational-message">
+                        <p class="motivational-text">
+                            <span class="motivational-emoji" id="motivationEmoji">🌟</span>
+                            <span id="motivationText">انطلق وابدأ رحلتك! كل مقالة تنشرها هي خطوة نحو النجاح.</span>
+                        </p>
+                    </div>
+
+                    <div class="achievement-badges">
+                        <div class="badge unlocked" title="بداية جيدة" data-level="0">🎯</div>
+                        <div class="badge" id="badge1" title="مقالة واحدة" data-level="1">⭐</div>
+                        <div class="badge" id="badge2" title="مقالتان" data-level="2">💪</div>
+                        <div class="badge" id="badge3" title="ثلاث مقالات" data-level="3">🔥</div>
+                        <div class="badge" id="badge4" title="أربع مقالات" data-level="4">🎊</div>
+                        <div class="badge" id="badge5" title="الهدف الكامل!" data-level="5">👑</div>
+                    </div>
+
+                    <div class="goal-info-text">يتم تحديث الهدف تلقائياً مع كل مقالة جديدة</div>
+                </div>
+
+                <!-- === قسم كلمة المرور === -->
+                <div class="profile-section-header"><i class="fas fa-lock"></i> الأمان وكلمة المرور</div>
+                <div class="password-section">
+                    <label>كلمة المرور الحالية</label>
+                    <input type="password" id="currentPassword" class="pass-input">
+                    <label>كلمة المرور الجديدة</label>
+                    <input type="password" id="newPassword" class="pass-input" oninput="checkPasswordStrength()">
+                    <div class="password-strength" id="passwordStrength"><div class="password-strength-fill" id="passwordStrengthFill"></div></div>
+                    <small id="strengthText" class="strength-text"></small>
+                    <label>تأكيد كلمة المرور</label>
+                    <input type="password" id="confirmPassword" class="pass-input">
+                </div>
+
+                <!-- === زر الحفظ === -->
+                <button class="auth-btn" style="margin-top:20px" onclick="saveProfileData()">💾 حفظ التعديلات</button>
+            </div>
+        </div>
+
+        <div id="friendsP" class="page-section">
+            <div class="post-card">
+                <h3>إضافة صديق</h3>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="searchUID" class="auth-input" style="margin:0" placeholder="اسم المستخدم...">
+                    <button class="auth-btn" style="width:60px" onclick="searchFriend()"><i class="fas fa-search"></i></button>
+                </div>
+                <div id="searchRes" style="display:none;" class="search-result-item">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img id="resImg" src="" style="width:40px; height:40px; border-radius:50%;">
+                        <span id="resName"></span>
+                    </div>
+                    <button id="addBtn" class="icon-btn btn-green" onclick="sendReq()"><i id="btnIcon" class="fas fa-plus"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="requestsP" class="page-section">
+            <h3 style="text-align: center; margin-top: 20px;">طلبات الصداقة</h3>
+            <div id="reqList" style="width: 92%; max-width: 500px; margin: 0 auto;"></div>
+        </div>
+
+        <div id="categoriesP" class="page-section">
+            <div class="categories-container">
+                <h2 class="categories-title">تصفح حسب الأقسام</h2>
+                <div class="categories-grid" id="categoriesGrid"></div>
+            </div>
+            <div id="categoryArticles"></div>
+        </div>
+    </div>
+
+    <!-- القائمة -->
+    <div class="overlay-bg" id="menuOverlay" onclick="closeMenu()"></div>
+    <div class="side-menu" id="menu">
+        <div style="padding:40px 20px 20px; border-bottom:1px solid #3a3b3c; display:flex; align-items:center; gap:10px;">
+            <img id="sideAvatar" src="" style="width:40px; height:40px; border-radius:50%; border: 2px solid var(--primary);">
+            <span id="sideName">...</span>
+        </div>
+        <div class="menu-item" onclick="nav('home')"><i class="fas fa-home"></i> الرئيسية</div>
+        <div class="menu-item" onclick="nav('profile')"><i class="fas fa-user-circle"></i> الملف الشخصي</div>
+        <div class="menu-item" onclick="nav('friends')"><i class="fas fa-user-plus"></i> إضافة صديق</div>
+        <div class="menu-item" onclick="nav('requests')"><i class="fas fa-bell"></i> طلبات الصداقة</div>
+        <div class="menu-item" onclick="nav('categories')"><i class="fas fa-th"></i> الأقسام</div>
+        <div class="menu-item" onclick="toggleTheme()"><i class="fas fa-moon"></i> المظهر</div>
+    </div>
+
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyD7HxPBpPH3FJcLLd__jK6z9...",
+        databaseURL: "https://win-win-space-default-rtdb.firebaseio.com" 
+    };
+
+    try {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    } catch(e) { console.error('Firebase error:', e); }
+
+    const db = firebase.database();
+    let user = null;
+    let theme = localStorage.getItem("win_theme") || "dark";
+    let currentSharePostId = null;
+
+    const categories = {
+        'novels': 'روايات', 'religious': 'كتب دينية', 'development': 'تنمية بشرية',
+        'literature': 'أدب عربي', 'sports': 'رياضة', 'philosophy': 'فلسفة',
+        'psychology': 'علم النفس', 'history': 'تاريخ', 'languages': 'لغات', 'health': 'صحة'
+    };
+
+    const pageNames = {
+        'home': 'الرئيسية', 'profile': 'الملف الشخصي', 'friends': 'إضافة صديق',
+        'requests': 'طلبات الصداقة', 'categories': 'الأقسام'
+    };
+
+    // === رسائل تحفيزية مخصصة لكل مستوى ===
+    const motivationalMessages = {
+        0: {
+            text: "انطلق وابدأ رحلتك! كل مقالة تنشرها هي خطوة نحو النجاح.",
+            emoji: "🌟"
+        },
+        1: {
+            text: "عظيم! 🎉 لقد كتبت مقالتك الأولى. الآن تابع الزخم!",
+            emoji: "🚀"
+        },
+        2: {
+            text: "رائع جداً! 💪 أنت في منتصف الطريق. لا تتوقف الآن!",
+            emoji: "⚡"
+        },
+        3: {
+            text: "ممتاز! 🔥 ثلاث مقالات منجزة. مقالتان فقط تفصلك عن النجاح!",
+            emoji: "🎯"
+        },
+        4: {
+            text: "أنت قريب جداً! 🏆 مقالة واحدة فقط تبقيك عن تحقيق الهدف!",
+            emoji: "✨"
+        },
+        5: {
+            text: "تهانيناتنا! 👑 لقد حققت هدفك الأسبوعي! أنت نجم!",
+            emoji: "👏"
+        }
+    };
+
+    // === تحديث الرسالة التحفيزية والشارات ===
+    function updateMotivationalContent(count) {
+        const msg = motivationalMessages[count] || motivationalMessages[0];
+        
+        document.getElementById('motivationEmoji').textContent = msg.emoji;
+        document.getElementById('motivationText').textContent = msg.text;
+
+        // تحديث الشارات
+        for (let i = 1; i <= 5; i++) {
+            const badge = document.getElementById(`badge${i}`);
+            if (i <= count) {
+                badge.classList.add('unlocked');
+                badge.classList.remove('locked');
+            } else {
+                badge.classList.remove('unlocked');
+                badge.classList.add('locked');
+            }
+        }
+
+        // تغيير الإيموجي الرئيسي حسب التقدم
+        const emojiMap = {
+            0: '🚀', 1: '📝', 2: '✍️', 3: '🔥', 4: '⭐', 5: '👑'
+        };
+        document.getElementById('goalEmoji').textContent = emojiMap[count] || '🚀';
+    }
+
+    // تحميل بيانات المستخدم الافتراضية
+    const defaultUsername = "guest_user";
+    user = { id: defaultUsername };
+
+    document.documentElement.setAttribute('data-theme', theme);
+
+    window.addEventListener('DOMContentLoaded', () => {
+        loadCategoriesGrid();
+        initializeApp();
+    });
+
+    function initializeApp() {
+        loadUserData();
+        loadPosts();
+        listenReq();
+    }
+
+    function showMessage(text, type = 'info', duration = 4000) {
+        const msg = document.getElementById('profileMessage');
+        msg.textContent = text;
+        msg.className = `auth-message show ${type}`;
+        if (duration > 0) setTimeout(() => msg.classList.remove('show'), duration);
+    }
+
+    function loadUserData() {
+        db.ref('users/' + user.id).on('value', s => {
+            const d = s.val();
+            if (!d) {
+                const defaultData = {
+                    pw: "guest",
+                    name: "المستخدم",
+                    pic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + user.id,
+                    bio: "",
+                    createdAt: Date.now()
+                };
+                db.ref('users/' + user.id).set(defaultData);
+                loadUserData();
+                return;
+            }
+            document.getElementById('sideName').innerText = d.name;
+            document.getElementById('userNameDisplay').innerText = d.name;
+            document.getElementById('userNameInput').value = d.name;
+            document.getElementById('navAvatar').src = d.pic;
+            document.getElementById('sideAvatar').src = d.pic;
+            document.getElementById('pAvatar').src = d.pic;
+            document.getElementById('pBio').value = d.bio || "";
+        });
+    }
+
+    function updatePageTitle(pageName) {
+        const title = document.getElementById('mainTitle');
+        title.style.opacity = '0';
+        setTimeout(() => { title.textContent = pageNames[pageName] || 'الرئيسية'; title.style.opacity = '1'; }, 100);
+    }
+
+    function publish() {
+        const title = document.getElementById('postTitle').value.trim();
+        const body = document.getElementById('postB').value.trim();
+        if (!title && !body) { showMessage('اكتب محتوى', 'warning'); return; }
+        db.ref('posts').push({title, body, owner: user.id, time: Date.now()});
+        document.getElementById('postTitle').value = "";
+        document.getElementById('postB').value = "";
+        showMessage('✓ نشر بنجاح!', 'success', 2000);
+    }
+
+    function loadPosts() {
+        db.ref('posts').on('value', s => {
+            let posts = []; let ids = [];
+            s.forEach(c => { if (c.val().owner === user.id) { posts.push(c.val()); ids.push(c.key); } });
+            posts.sort((a, b) => b.time - a.time);
+            ids.sort((a, b) => s.child(b).val().time - s.child(a).val().time);
+
+            const count = posts.length;
+            document.getElementById('postCount').innerText = count;
+            document.getElementById('currentGoal').innerText = count;
+            
+            const prog = Math.min((count / 5) * 100, 100);
+            document.getElementById('goalBar').style.width = prog + "%";
+            document.getElementById('goalPercent').innerText = Math.floor(prog);
+
+            // تحديث الرسالة التحفيزية والشارات
+            updateMotivationalContent(Math.min(count, 5));
+
+            // تحديث حالة التقدم
+            const statusTexts = ['بدء قوي', 'بداية جيدة', 'منتصف الطريق', 'قريب جداً', 'قريب جداً جداً', 'مكتمل! 🎉'];
+            document.getElementById('progressStatus').textContent = statusTexts[Math.min(count, 5)];
+
+            let html = count ? ids.map((id, i) => `<div class="article-card">
+                <div class="article-header"><div><h3 class="article-title">${posts[i].title || 'بدون'}</h3></div>
+                <div class="article-buttons">
+                    <button class="share-article-btn" onclick="openShareModal('${id}')"><i class="fas fa-share-alt"></i></button>
+                    <button class="delete-article-btn" onclick="deleteArticle('${id}')"><i class="fas fa-trash-alt"></i></button>
+                </div></div>
+                ${posts[i].title ? '<div class="article-divider"></div>' : ''}
+                <div class="article-body">${posts[i].body}</div>
+                <div class="article-footer">${new Date(posts[i].time).toLocaleDateString('ar-SA')}</div>
+                <div class="comments-section">
+                    <div class="comments-header"><i class="fas fa-comments"></i> التعليقات</div>
+                    <div class="comment-input-group">
+                        <input type="text" class="comment-input" id="commentInput_${id}" placeholder="تعليق...">
+                        <button class="comment-submit-btn" onclick="addComment('${id}')"><i class="fas fa-send"></i></button>
+                    </div>
+                    <div class="comments-list" id="commentsList_${id}"></div>
+                </div>
+            </div>`).join('') : `<div class="empty-state"><div class="empty-state-icon"><i class="fas fa-feather"></i></div><p class="empty-state-text">لا توجد مقالات</p></div>`;
+
+            document.getElementById('feed').innerHTML = html;
+            ids.forEach(id => loadComments(id));
+        });
+    }
+
+    function deleteArticle(id) {
+        if (confirm('حذف؟')) { db.ref('posts/' + id).remove(); db.ref('comments/' + id).remove(); }
+    }
+
+    function addComment(postId) {
+        const input = document.getElementById(`commentInput_${postId}`);
+        const text = input.value.trim();
+        if (!text) { showMessage('تعليق', 'warning'); return; }
+        db.ref(`comments/${postId}`).push({text, author: user.id, time: Date.now()});
+        input.value = '';
+    }
+
+    function loadComments(postId) {
+        db.ref(`comments/${postId}`).on('value', snapshot => {
+            const list = document.getElementById(`commentsList_${postId}`);
+            if (!snapshot.exists()) { list.innerHTML = '<div class="no-comments">لا توجد</div>'; return; }
+            let comments = []; let ids = [];
+            snapshot.forEach(c => { comments.push(c.val()); ids.push(c.key); });
+            comments.sort((a, b) => a.time - b.time);
+            ids.sort((a, b) => snapshot.child(a).val().time - snapshot.child(b).val().time);
+            list.innerHTML = ids.map((id, i) => `<div class="comment-item">
+                <div class="comment-header"><span class="comment-author">${comments[i].author}</span>
+                <span class="comment-time">${new Date(comments[i].time).toLocaleTimeString('ar-SA')}</span></div>
+                <div class="comment-text">${comments[i].text}</div>
+                <button class="delete-comment-btn" onclick="deleteComment('${postId}', '${id}')"><i class="fas fa-trash"></i> حذف</button>
+            </div>`).join('');
+        });
+    }
+
+    function deleteComment(postId, commentId) {
+        if (confirm('حذف؟')) db.ref(`comments/${postId}/${commentId}`).remove();
+    }
+
+    function openShareModal(postId) {
+        currentSharePostId = postId;
+        document.getElementById('shareModal').classList.add('active');
+        loadShareCategoriesGrid();
+    }
+
+    function closeShareModal() {
+        document.getElementById('shareModal').classList.remove('active');
+        currentSharePostId = null;
+    }
+
+    function loadCategoriesGrid() {
+        const html = Object.entries(categories).map(([k, n]) => `<button class="category-btn" onclick="selectCategory('${k}')">${n}</button>`).join('');
+        const grid = document.getElementById('categoriesGrid');
+        if (grid) grid.innerHTML = html;
+    }
+
+    function loadShareCategoriesGrid() {
+        const html = Object.entries(categories).map(([k, n]) => `<button class="share-category-btn" onclick="shareToCategory('${k}')">${n}</button>`).join('');
+        document.getElementById('shareCategoriesGrid').innerHTML = html;
+    }
+
+    async function shareToCategory(categoryKey) {
+        if (!currentSharePostId) return;
+        try {
+            const postSnapshot = await db.ref('posts/' + currentSharePostId).once('value');
+            const post = postSnapshot.val();
+            if (!post) { showMessage('غير موجودة', 'error'); return; }
+            await db.ref(`categories/${categoryKey}/${currentSharePostId}`).set(post);
+            const commentsSnapshot = await db.ref(`comments/${currentSharePostId}`).once('value');
+            if (commentsSnapshot.exists()) await db.ref(`categoryComments/${categoryKey}/${currentSharePostId}`).set(commentsSnapshot.val());
+            showMessage(`✓ نُشر في: ${categories[categoryKey]}`, 'success', 2000);
+            closeShareModal();
+            loadCategoryArticles(categoryKey);
+        } catch(error) {
+            showMessage('خطأ: ' + error.message, 'error');
+        }
+    }
+
+    function selectCategory(categoryKey) {
+        loadCategoryArticles(categoryKey);
+    }
+
+    function loadCategoryArticles(categoryKey) {
+        db.ref(`categories/${categoryKey}`).on('value', snapshot => {
+            const articlesDiv = document.getElementById('categoryArticles');
+            if (!snapshot.exists()) {
+                articlesDiv.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><i class="fas fa-feather"></i></div><p class="empty-state-text">لا توجد مقالات</p></div>`;
+                return;
+            }
+            let articles = []; let ids = [];
+            snapshot.forEach(c => { articles.push(c.val()); ids.push(c.key); });
+            articles.sort((a, b) => b.time - a.time);
+            ids.sort((a, b) => snapshot.child(b).val().time - snapshot.child(a).val().time);
+            articlesDiv.innerHTML = ids.map((id, i) => `<div class="article-card">
+                <h3 class="article-title">${articles[i].title || 'بدون'}</h3>
+                ${articles[i].title ? '<div class="article-divider"></div>' : ''}
+                <div class="article-body">${articles[i].body}</div>
+                <div class="article-footer">من: ${articles[i].owner}</div>
+            </div>`).join('');
+        });
+    }
+
+    function toggleNameField() {
+        const display = document.getElementById('userNameDisplay');
+        const input = document.getElementById('userNameInput');
+        const icon = document.querySelector('.edit-name-btn');
+        if (input.style.display === "none" || !input.style.display) {
+            input.style.display = "block";
+            display.style.display = "none";
+            icon.className = "fas fa-check edit-name-btn";
+            input.focus();
+        } else {
+            display.innerText = input.value;
+            input.style.display = "none";
+            display.style.display = "block";
+            icon.className = "fas fa-pen edit-name-btn";
+        }
+    }
+
+    function previewFile() {
+        const file = document.getElementById('fileInput').files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onloadend = () => document.getElementById('pAvatar').src = reader.result;
+        reader.readAsDataURL(file);
+    }
+
+    function saveProfileData() {
+        const bio = document.getElementById('pBio').value;
+        const pic = document.getElementById('pAvatar').src;
+        const name = document.getElementById('userNameDisplay').innerText;
+        db.ref('users/' + user.id).update({bio, pic, name});
+        showMessage('✓ تم حفظ التعديلات بنجاح!', 'success', 2000);
+    }
+
+    function checkPasswordStrength() {
+        const pwd = document.getElementById('newPassword').value;
+        const bar = document.getElementById('passwordStrength');
+        const fill = document.getElementById('passwordStrengthFill');
+        const text = document.getElementById('strengthText');
+
+        if (!pwd) { bar.classList.remove('show'); text.classList.remove('show'); return; }
+        bar.classList.add('show');
+        text.classList.add('show');
+
+        let strength = pwd.length >= 6 ? 25 : 0;
+        strength += pwd.length >= 10 ? 25 : 0;
+        strength += /[a-z]/.test(pwd) && /[A-Z]/.test(pwd) ? 25 : 0;
+        strength += /[0-9]/.test(pwd) ? 25 : 0;
+
+        fill.style.width = strength + '%';
+        if (strength <= 25) { fill.style.background = '#e74c3c'; text.textContent = 'ضعيفة'; }
+        else if (strength <= 50) { fill.style.background = '#f39c12'; text.textContent = 'متوسطة'; }
+        else if (strength <= 75) { fill.style.background = '#27ae60'; text.textContent = 'قوية'; }
+        else { fill.style.background = '#219150'; text.textContent = 'قوية جداً'; }
+    }
+
+    function searchFriend() {
+        const q = document.getElementById('searchUID').value.trim().toLowerCase();
+        if (!q || q === user.id) return;
+        db.ref('users/' + q).once('value', s => {
+            if (s.exists()) {
+                document.getElementById('resName').innerText = s.val().name;
+                document.getElementById('resImg').src = s.val().pic;
+                document.getElementById('searchRes').style.display = 'flex';
+            } else showMessage("غير موجود", 'warning');
+        });
+    }
+
+    function sendReq() {
+        const q = document.getElementById('searchUID').value.trim().toLowerCase();
+        db.ref('requests/' + q + '/' + user.id).set({time: Date.now()});
+    }
+
+    function listenReq() {
+        db.ref('requests/' + user.id).on('value', s => {
+            const reqList = document.getElementById('reqList');
+            let html = "";
+            s.forEach(c => {
+                html += `<div class="post-card" style="display:flex; justify-content:space-between; align-items:center">
+                    <b>${c.key}</b>
+                    <div style="display:flex; gap:10px">
+                        <button class="auth-btn" style="width:auto; padding:5px 15px" onclick="accR('${c.key}')">قبول</button>
+                        <button class="auth-btn" style="width:auto; padding:5px 15px; background:var(--danger)" onclick="rejR('${c.key}')">رفض</button>
+                    </div>
+                </div>`;
+            });
+            reqList.innerHTML = html || '<p style="text-align:center;">لا توجد</p>';
+        });
+    }
+
+    function accR(id) {
+        db.ref('friends/' + user.id + '/' + id).set(true);
+        db.ref('friends/' + id + '/' + user.id).set(true);
+        rejR(id);
+    }
+
+    function rejR(id) {
+        db.ref('requests/' + user.id + '/' + id).remove();
+    }
+
+    function nav(p) {
+        document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+        document.getElementById(p + 'P').classList.add('active');
+        updatePageTitle(p);
+        closeMenu();
+    }
+
+    function toggleMenu() {
+        const menu = document.getElementById('menu');
+        const overlay = document.getElementById('menuOverlay');
+        menu.classList.toggle('active');
+        overlay.style.display = menu.classList.contains('active') ? 'block' : 'none';
+    }
+
+    function closeMenu() {
+        document.getElementById('menu').classList.remove('active');
+        document.getElementById('menuOverlay').style.display = 'none';
+    }
+
+    function toggleTheme() {
+        theme = theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem("win_theme", theme);
+    }
+</script>
+
+</body>
+</html>
